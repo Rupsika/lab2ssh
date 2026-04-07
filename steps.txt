@@ -1,0 +1,184 @@
+# TASK 1: MPI HELLO WORLD USING 2 VMs
+
+---
+
+## STEP 1: CREATE VMs
+
+* Create 2 Ubuntu VMs using VirtualBox / VMware
+* Name them:
+
+  * VM1
+  * VM2
+
+---
+
+## STEP 2: NETWORK SETTINGS
+
+In BOTH VMs:
+
+* Adapter 1 → NAT (for internet)
+* Adapter 2 → Host-Only Adapter (for VM communication)
+
+---
+
+## STEP 3: CHECK IP ADDRESS
+
+Run in both VMs:
+ip a
+
+Note host-only IPs:
+Example:
+VM1 → 192.168.56.3
+VM2 → 192.168.56.4
+
+---
+
+## STEP 4: INSTALL MPI (IN BOTH VMs)
+
+sudo apt update
+sudo apt install -y openmpi-bin libopenmpi-dev
+
+Check:
+mpicc --version
+
+---
+
+## STEP 5: INSTALL SSH (IN VM2)
+
+sudo apt install openssh-server -y
+sudo systemctl start ssh
+sudo systemctl enable ssh
+sudo systemctl status ssh
+
+---
+
+## STEP 6: SETUP PASSWORDLESS SSH (VM1 → VM2)
+
+On VM1:
+ssh-keygen
+
+(Press Enter for all options)
+
+Then:
+ssh-copy-id ubuntu@192.168.56.4
+
+Test:
+ssh ubuntu@192.168.56.4
+
+---
+
+## STEP 7: CREATE MPI PROGRAM (IN VM1)
+
+nano mpi_hello.c
+
+Paste:
+
+#include <mpi.h>
+#include <stdio.h>
+
+int main(int argc, char** argv) {
+MPI_Init(&argc, &argv);
+
+```
+int rank, size;  
+MPI_Comm_rank(MPI_COMM_WORLD, &rank);  
+MPI_Comm_size(MPI_COMM_WORLD, &size);  
+
+printf("Hello from process %d out of %d\n", rank, size);  
+
+MPI_Finalize();  
+return 0;  
+```
+
+}
+
+---
+
+## STEP 8: COMPILE PROGRAM
+
+mpicc mpi_hello.c -o mpi_hello
+
+---
+
+## STEP 9: RUN USING DIRECT IP METHOD
+
+mpirun -np 2 --host 192.168.56.3,192.168.56.4 ./mpi_hello
+
+Expected Output:
+Hello from process 0 out of 2
+Hello from process 1 out of 2
+
+---
+
+# METHOD 2: USING HOSTFILE (RECOMMENDED)
+
+## STEP 10: CREATE HOSTFILE (IN VM1)
+
+nano hostfile
+
+Add:
+192.168.56.3
+192.168.56.4
+
+OR:
+192.168.56.3 slots=1
+192.168.56.4 slots=1
+
+Save file
+
+---
+
+## STEP 11: RUN USING HOSTFILE
+
+mpirun -np 2 --hostfile hostfile ./mpi_hello
+
+---
+
+# OPTIONAL: USING MACHINE NAMES INSTEAD OF IP
+
+Edit hosts file:
+sudo nano /etc/hosts
+
+Add:
+192.168.56.3 vm1
+192.168.56.4 vm2
+
+Then hostfile:
+vm1
+vm2
+
+Run:
+mpirun -np 2 --hostfile hostfile ./mpi_hello
+
+---
+
+# SHORTCUT METHOD (IF DISTRIBUTED SETUP FAILS)
+
+## RUN LOCALLY (NO SSH REQUIRED)
+
+mpirun -np 2 ./mpi_hello
+
+OR
+mpirun -np 2 --host localhost ./mpi_hello
+
+If permission error:
+mpirun --allow-run-as-root -np 2 ./mpi_hello
+
+---
+
+# VIVA POINTS
+
+* MPI = Message Passing Interface
+* Used for parallel computing
+* rank = process ID
+* size = total processes
+
+---
+
+# FINAL RESULT
+
+MPI Hello World executed successfully using:
+
+* 2 VMs (distributed system)
+* Hostfile method
+* Local execution (backup method)
