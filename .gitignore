@@ -1,0 +1,10 @@
+# Ignore all files on the Desktop to keep Git clean
+*
+
+# Do not ignore gitignore itself
+!.gitignore
+
+# Whitelist Projects/nearfind
+!Projects/
+!Projects/nearfind/
+!Projects/nearfind/**
